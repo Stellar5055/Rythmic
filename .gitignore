@@ -1,0 +1,11 @@
+# Local test audio — songs are never committed
+*.mp3
+*.wav
+*.ogg
+*.m4a
+*.flac
+*.aac
+*.opus
+
+# Browser test artifacts
+.playwright-cli/
