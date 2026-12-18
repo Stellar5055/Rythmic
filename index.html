@@ -45,7 +45,8 @@
       margin: 0;
     }
 
-    header button {
+    header button,
+    .transport {
       font-size: 14px;
       font-family: inherit;
       color: #f2f2f2;
@@ -54,6 +55,13 @@
       border-radius: 6px;
       padding: 8px 14px;
       cursor: pointer;
+    }
+
+    .transport {
+      margin: 20px;
+      font-size: 18px;
+      width: 48px;
+      height: 48px;
     }
 
     main {
@@ -70,9 +78,23 @@
       <button type="button" id="add-button">Add songs</button>
     </header>
     <main id="song-list">
-      <audio src="test.mp3" controls></audio>
+      <audio id="player" src="test.mp3"></audio>
+      <button type="button" id="play-button" class="transport">▶</button>
     </main>
   </div>
+  <script>
+    const player = document.getElementById('player');
+    const playButton = document.getElementById('play-button');
+
+    playButton.addEventListener('click', () => {
+      if (player.paused) {
+        player.play().catch(() => {});
+      } else {
+        player.pause();
+      }
+      playButton.textContent = player.paused ? '▶' : '❚❚';
+    });
+  </script>
 </body>
 </html>
 
