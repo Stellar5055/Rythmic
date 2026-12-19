@@ -101,22 +101,28 @@
     </header>
     <main>
       <div class="now-playing" id="now-playing">No song selected</div>
+      <button type="button" id="prev-button" class="transport">⏮</button>
       <button type="button" id="play-button" class="transport">▶</button>
+      <button type="button" id="next-button" class="transport">⏭</button>
       <audio id="player"></audio>
       <ul class="playlist" id="playlist"></ul>
     </main>
   </div>
 <script>
     const songs = [
-      { title: 'Morning Drive', src: 'test.mp3' },
-      { title: 'Late Night Loop', src: 'test2.mp3' },
-      { title: 'Empty Room', src: 'test3.mp3' }
+      { title: 'Test1', src: 'test.mp3' },
+      { title: 'Test2', src: 'test2.mp3' },
+      { title: 'Test2', src: 'test3.mp3' }
     ];
 
     const player = document.getElementById('player');
     const playButton = document.getElementById('play-button');
+    const prevButton = document.getElementById('prev-button');
+    const nextButton = document.getElementById('next-button');
     const nowPlaying = document.getElementById('now-playing');
     const playlist = document.getElementById('playlist');
+
+    const RESTART_THRESHOLD_SECONDS = 3;
 
     let currentIndex = null;
 
@@ -147,7 +153,28 @@
       });
     }
 
+    function goToNext() {
+      if (currentIndex === null) {
+        loadSong(0);
+        return;
+      }
+      loadSong((currentIndex + 1) % songs.length);
+    }
+
+    function goToPrevious() {
+      if (currentIndex === null) {
+        loadSong(songs.length - 1);
+        return;
+      }
+      if (player.currentTime > RESTART_THRESHOLD_SECONDS) {
+        player.currentTime = 0;
+      } else {
+        loadSong((currentIndex - 1 + songs.length) % songs.length);
+      }
+    }
+
     renderPlaylist();
+
     playButton.addEventListener('click', () => {
       if (player.paused) {
         player.play().catch(() => {});
@@ -156,6 +183,10 @@
       }
       playButton.textContent = player.paused ? '▶' : '❚❚';
     });
+
+    nextButton.addEventListener('click', goToNext);
+    prevButton.addEventListener('click', goToPrevious);
+    player.addEventListener('ended', goToNext);
   </script>
 
 </body>
