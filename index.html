@@ -83,6 +83,22 @@
       margin: 8px 20px 0;
     }
 
+    .volume-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin: 12px 20px 0;
+    }
+
+    .volume-row .transport {
+      margin: 0;
+      flex: 0 0 auto;
+    }
+
+    .volume-bar {
+      flex: 1 1 auto;
+    }
+
     .playlist {
       list-style: none;
       margin: 0;
@@ -119,6 +135,10 @@
       <button type="button" id="next-button" class="transport">⏭</button>
       <div class="time" id="time-display">0:00 / 0:00</div>
       <input type="range" id="seek-bar" class="seek-bar" min="0" max="0" value="0" step="1" disabled>
+      <div class="volume-row">
+        <button type="button" id="mute-button" class="transport" aria-label="Mute">🔊</button>
+        <input type="range" id="volume-bar" class="volume-bar" min="0" max="100" step="1" value="80">
+      </div>
       <audio id="player"></audio>
       <ul class="playlist" id="playlist"></ul>
     </main>
@@ -139,8 +159,11 @@
     const playlist = document.getElementById('playlist');
     const timeDisplay = document.getElementById('time-display');
     const seekBar = document.getElementById('seek-bar');
+    const volumeBar = document.getElementById('volume-bar');
+    const muteButton = document.getElementById('mute-button');
 
     const RESTART_THRESHOLD_SECONDS = 3;
+    const SKIP_SECONDS = 5;
 
     let currentIndex = null;
     let isScrubbing = false;
@@ -209,6 +232,12 @@
       seekBar.disabled = false;
     }
 
+    function updateVolumeIcon() {
+      const isSilent = player.muted || player.volume === 0;
+      muteButton.textContent = isSilent ? '🔇' : '🔊';
+      muteButton.setAttribute('aria-label', player.muted ? 'Unmute' : 'Mute');
+    }
+
     function goToNext() {
       if (currentIndex === null) {
         loadSong(0);
@@ -258,6 +287,51 @@
       player.currentTime = Number(seekBar.value);
       isScrubbing = false;
     });
+
+    volumeBar.addEventListener('input', () => {
+      player.volume = Number(volumeBar.value) / 100;
+      updateVolumeIcon();
+    });
+
+    muteButton.addEventListener('click', () => {
+      player.muted = !player.muted;
+      updateVolumeIcon();
+    });
+
+    const VOLUME_STEP_PERCENT = 5;
+
+    function changeVolume(deltaPercent) {
+      const currentPercent = Number(volumeBar.value);
+      const nextPercent = Math.min(100, Math.max(0, currentPercent + deltaPercent));
+
+      volumeBar.value = nextPercent;
+      player.volume = nextPercent / 100;
+      updateVolumeIcon();
+    }
+
+    document.addEventListener('keydown', (event) => {
+      if (event.target.tagName === 'INPUT') {
+        return;
+      }
+
+      if (event.key === 'ArrowUp') {
+        event.preventDefault();
+        changeVolume(VOLUME_STEP_PERCENT);
+      } else if (event.key === 'ArrowDown') {
+        event.preventDefault();
+        changeVolume(-VOLUME_STEP_PERCENT);
+      } else if (event.key === 'ArrowRight' && currentIndex !== null) {
+        event.preventDefault();
+        player.currentTime += SKIP_SECONDS;
+      } else if (event.key === 'ArrowLeft' && currentIndex !== null) {
+        event.preventDefault();
+        player.currentTime -= SKIP_SECONDS;
+      }
+    });
+
+    player.volume = Number(volumeBar.value) / 100;
+    updateVolumeIcon();
+
   </script>
 
 </body>
