@@ -64,6 +64,28 @@
       height: 48px;
     }
 
+    .now-playing {
+      margin: 0 20px;
+      font-size: 15px;
+      color: #a1a1a3;
+    }
+
+    .playlist {
+      list-style: none;
+      margin: 0;
+      padding: 0 20px;
+    }
+
+    .playlist li {
+      padding: 10px 0;
+      border-bottom: 1px solid #2c2c2e;
+      cursor: pointer;
+    }
+
+    .playlist li.current {
+      color: #5ab0ff;
+    }
+
     main {
       flex: 1 1 auto;
       overflow: hidden;
@@ -77,15 +99,55 @@
       <h1>Rythmic</h1>
       <button type="button" id="add-button">Add songs</button>
     </header>
-    <main id="song-list">
-      <audio id="player" src="test.mp3"></audio>
+    <main>
+      <div class="now-playing" id="now-playing">No song selected</div>
       <button type="button" id="play-button" class="transport">▶</button>
+      <audio id="player"></audio>
+      <ul class="playlist" id="playlist"></ul>
     </main>
   </div>
-  <script>
+<script>
+    const songs = [
+      { title: 'Morning Drive', src: 'test.mp3' },
+      { title: 'Late Night Loop', src: 'test2.mp3' },
+      { title: 'Empty Room', src: 'test3.mp3' }
+    ];
+
     const player = document.getElementById('player');
     const playButton = document.getElementById('play-button');
+    const nowPlaying = document.getElementById('now-playing');
+    const playlist = document.getElementById('playlist');
 
+    let currentIndex = null;
+
+    function renderPlaylist() {
+      playlist.innerHTML = '';
+
+      songs.forEach((song, index) => {
+        const row = document.createElement('li');
+        row.textContent = song.title;
+        row.addEventListener('click', () => {
+          loadSong(index);
+        });
+        playlist.appendChild(row);
+      });
+    }
+
+    function loadSong(index) {
+      currentIndex = index;
+      const song = songs[index];
+
+      player.src = song.src;
+      nowPlaying.textContent = song.title;
+      player.play().catch(() => {});
+      playButton.textContent = player.paused ? '▶' : '❚❚';
+
+      [...playlist.children].forEach((row, rowIndex) => {
+        row.classList.toggle('current', rowIndex === index);
+      });
+    }
+
+    renderPlaylist();
     playButton.addEventListener('click', () => {
       if (player.paused) {
         player.play().catch(() => {});
@@ -95,6 +157,7 @@
       playButton.textContent = player.paused ? '▶' : '❚❚';
     });
   </script>
+
 </body>
 </html>
 
