@@ -70,6 +70,13 @@
       color: #a1a1a3;
     }
 
+    .time {
+      margin: 0 20px;
+      font-size: 13px;
+      color: #a1a1a3;
+      font-variant-numeric: tabular-nums;
+    }
+
     .playlist {
       list-style: none;
       margin: 0;
@@ -104,6 +111,7 @@
       <button type="button" id="prev-button" class="transport">⏮</button>
       <button type="button" id="play-button" class="transport">▶</button>
       <button type="button" id="next-button" class="transport">⏭</button>
+      <div class="time" id="time-display">0:00 / 0:00</div>
       <audio id="player"></audio>
       <ul class="playlist" id="playlist"></ul>
     </main>
@@ -112,7 +120,7 @@
     const songs = [
       { title: 'Test1', src: 'test.mp3' },
       { title: 'Test2', src: 'test2.mp3' },
-      { title: 'Test2', src: 'test3.mp3' }
+      { title: 'Test3', src: 'test3.mp3' }
     ];
 
     const player = document.getElementById('player');
@@ -121,6 +129,7 @@
     const nextButton = document.getElementById('next-button');
     const nowPlaying = document.getElementById('now-playing');
     const playlist = document.getElementById('playlist');
+    const timeDisplay = document.getElementById('time-display');
 
     const RESTART_THRESHOLD_SECONDS = 3;
 
@@ -151,6 +160,31 @@
       [...playlist.children].forEach((row, rowIndex) => {
         row.classList.toggle('current', rowIndex === index);
       });
+    }
+
+    function formatTime(totalSeconds) {
+      if (!Number.isFinite(totalSeconds) || totalSeconds < 0) {
+        return '0:00';
+      }
+
+      const wholeSeconds = Math.floor(totalSeconds);
+      const hours = Math.floor(wholeSeconds / 3600);
+      const minutes = Math.floor((wholeSeconds % 3600) / 60);
+      const seconds = wholeSeconds % 60;
+      const paddedSeconds = String(seconds).padStart(2, '0');
+
+      if (hours > 0) {
+        const paddedMinutes = String(minutes).padStart(2, '0');
+        return `${hours}:${paddedMinutes}:${paddedSeconds}`;
+      }
+
+      return `${minutes}:${paddedSeconds}`;
+    }
+
+    function updateTimeDisplay() {
+      const elapsed = formatTime(player.currentTime);
+      const total = formatTime(player.duration);
+      timeDisplay.textContent = `${elapsed} / ${total}`;
     }
 
     function goToNext() {
@@ -187,6 +221,8 @@
     nextButton.addEventListener('click', goToNext);
     prevButton.addEventListener('click', goToPrevious);
     player.addEventListener('ended', goToNext);
+    player.addEventListener('loadedmetadata', updateTimeDisplay);
+    player.addEventListener('timeupdate', updateTimeDisplay);
   </script>
 
 </body>
