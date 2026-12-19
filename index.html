@@ -77,6 +77,12 @@
       font-variant-numeric: tabular-nums;
     }
 
+    .seek-bar {
+      display: block;
+      width: calc(100% - 40px);
+      margin: 8px 20px 0;
+    }
+
     .playlist {
       list-style: none;
       margin: 0;
@@ -112,6 +118,7 @@
       <button type="button" id="play-button" class="transport">▶</button>
       <button type="button" id="next-button" class="transport">⏭</button>
       <div class="time" id="time-display">0:00 / 0:00</div>
+      <input type="range" id="seek-bar" class="seek-bar" min="0" max="0" value="0" step="1" disabled>
       <audio id="player"></audio>
       <ul class="playlist" id="playlist"></ul>
     </main>
@@ -120,7 +127,8 @@
     const songs = [
       { title: 'Test1', src: 'test.mp3' },
       { title: 'Test2', src: 'test2.mp3' },
-      { title: 'Test3', src: 'test3.mp3' }
+      { title: 'Test3', src: 'test3.mp3' },
+      { title: 'Sectest', src: 'secTest.mp3' }
     ];
 
     const player = document.getElementById('player');
@@ -130,10 +138,12 @@
     const nowPlaying = document.getElementById('now-playing');
     const playlist = document.getElementById('playlist');
     const timeDisplay = document.getElementById('time-display');
+    const seekBar = document.getElementById('seek-bar');
 
     const RESTART_THRESHOLD_SECONDS = 3;
 
     let currentIndex = null;
+    let isScrubbing = false;
 
     function renderPlaylist() {
       playlist.innerHTML = '';
@@ -153,6 +163,9 @@
       const song = songs[index];
 
       player.src = song.src;
+      seekBar.value = 0;
+      seekBar.max = 0;
+      seekBar.disabled = true;
       nowPlaying.textContent = song.title;
       player.play().catch(() => {});
       playButton.textContent = player.paused ? '▶' : '❚❚';
@@ -185,6 +198,15 @@
       const elapsed = formatTime(player.currentTime);
       const total = formatTime(player.duration);
       timeDisplay.textContent = `${elapsed} / ${total}`;
+
+      if (!isScrubbing) {
+        seekBar.value = player.currentTime;
+      }
+    }
+
+    function enableSeekBar() {
+      seekBar.max = player.duration;
+      seekBar.disabled = false;
     }
 
     function goToNext() {
@@ -222,7 +244,20 @@
     prevButton.addEventListener('click', goToPrevious);
     player.addEventListener('ended', goToNext);
     player.addEventListener('loadedmetadata', updateTimeDisplay);
+    player.addEventListener('loadedmetadata', enableSeekBar);
     player.addEventListener('timeupdate', updateTimeDisplay);
+
+    seekBar.addEventListener('input', () => {
+      isScrubbing = true;
+      const preview = formatTime(Number(seekBar.value));
+      const total = formatTime(player.duration);
+      timeDisplay.textContent = `${preview} / ${total}`;
+    });
+
+    seekBar.addEventListener('change', () => {
+      player.currentTime = Number(seekBar.value);
+      isScrubbing = false;
+    });
   </script>
 
 </body>
