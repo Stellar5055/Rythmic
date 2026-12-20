@@ -70,6 +70,13 @@
       color: #a1a1a3;
     }
 
+    .error-message {
+      margin: 4px 20px 0;
+      font-size: 13px;
+      color: #ff6b6b;
+      min-height: 1em;
+    }
+
     .time {
       margin: 0 20px;
       font-size: 13px;
@@ -109,6 +116,21 @@
       padding: 10px 0;
       border-bottom: 1px solid #2c2c2e;
       cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .remove-button {
+      font-size: 16px;
+      font-family: inherit;
+      color: #a1a1a3;
+      background: none;
+      border: none;
+      cursor: pointer;
+      line-height: 1;
+      padding: 4px 8px;
     }
 
     .playlist li.current {
@@ -131,6 +153,7 @@
     </header>
     <main>
       <div class="now-playing" id="now-playing">No song selected</div>
+      <div class="error-message" id="error-message"></div>
       <button type="button" id="prev-button" class="transport">⏮</button>
       <button type="button" id="play-button" class="transport">▶</button>
       <button type="button" id="next-button" class="transport">⏭</button>
@@ -146,7 +169,7 @@
   </div>
 <script>
     const songs = []
-    
+
     const player = document.getElementById('player');
     const playButton = document.getElementById('play-button');
     const prevButton = document.getElementById('prev-button');
@@ -159,6 +182,7 @@
     const muteButton = document.getElementById('mute-button');
     const addButton = document.getElementById('add-button');
     const fileInput = document.getElementById('file-input');
+    const errorMessage = document.getElementById('error-message');
 
     const RESTART_THRESHOLD_SECONDS = 3;
     const SKIP_SECONDS = 5;
@@ -171,18 +195,79 @@
 
       songs.forEach((song, index) => {
         const row = document.createElement('li');
-        row.textContent = song.title;
         row.classList.toggle('current', index === currentIndex);
+
+        const titleSpan = document.createElement('span');
+        titleSpan.textContent = song.title;
+        row.appendChild(titleSpan);
+
+        const removeButton = document.createElement('button');
+        removeButton.type = 'button';
+        removeButton.className = 'remove-button';
+        removeButton.textContent = '×';
+        removeButton.setAttribute('aria-label', `Remove ${song.title}`);
+        removeButton.addEventListener('click', (event) => {
+          event.stopPropagation();
+          removeSong(index);
+        });
+        row.appendChild(removeButton);
+
         row.addEventListener('click', () => {
           loadSong(index);
         });
+
         playlist.appendChild(row);
       });
+    }
+
+    function removeSong(index) {
+      const song = songs[index];
+      const wasCurrent = index === currentIndex;
+      const wasPlaying = wasCurrent && !player.paused;
+
+      songs.splice(index, 1);
+
+      if (songs.length === 0) {
+        resetToEmpty();
+      } else if (wasCurrent) {
+        const nextIndex = index % songs.length;
+        if (wasPlaying) {
+          loadSong(nextIndex);
+        } else {
+          loadSongPaused(nextIndex);
+        }
+      } else if (currentIndex !== null && index < currentIndex) {
+        currentIndex -= 1;
+      }
+
+      URL.revokeObjectURL(song.src);
+      renderPlaylist();
     }
 
     function titleFromFilename(filename) {
       const withoutExtension = filename.replace(/\.[^.]+$/, '');
       return withoutExtension.replace(/[_-]+/g, ' ').trim();
+    }
+
+    function setTransportDisabled(disabled) {
+      prevButton.disabled = disabled;
+      playButton.disabled = disabled;
+      nextButton.disabled = disabled;
+    }
+
+    function resetToEmpty() {
+      currentIndex = null;
+      player.pause();
+      player.removeAttribute('src');
+      player.load();
+      nowPlaying.textContent = 'No song selected';
+      errorMessage.textContent = '';
+      timeDisplay.textContent = '0:00 / 0:00';
+      seekBar.value = 0;
+      seekBar.max = 0;
+      seekBar.disabled = true;
+      playButton.textContent = '▶';
+      setTransportDisabled(true);
     }
 
     function isAlreadyAdded(file) {
@@ -206,9 +291,10 @@
       });
 
       renderPlaylist();
+      setTransportDisabled(songs.length === 0);
     }
 
-    function loadSong(index) {
+    function prepareSong(index) {
       currentIndex = index;
       const song = songs[index];
 
@@ -217,12 +303,23 @@
       seekBar.max = 0;
       seekBar.disabled = true;
       nowPlaying.textContent = song.title;
-      player.play().catch(() => {});
-      playButton.textContent = player.paused ? '▶' : '❚❚';
+      errorMessage.textContent = '';
 
       [...playlist.children].forEach((row, rowIndex) => {
         row.classList.toggle('current', rowIndex === index);
       });
+    }
+
+    function loadSong(index) {
+      prepareSong(index);
+      player.play().catch(() => {});
+      playButton.textContent = player.paused ? '▶' : '❚❚';
+    }
+
+    function loadSongPaused(index) {
+      prepareSong(index);
+      player.pause();
+      playButton.textContent = '▶';
     }
 
     function formatTime(totalSeconds) {
@@ -292,6 +389,7 @@
     }
 
     renderPlaylist();
+    setTransportDisabled(songs.length === 0);
 
     addButton.addEventListener('click', () => {
       fileInput.click();
@@ -317,6 +415,10 @@
     nextButton.addEventListener('click', goToNext);
     prevButton.addEventListener('click', goToPrevious);
     player.addEventListener('ended', goToNext);
+    player.addEventListener('error', () => {
+      errorMessage.textContent = "Couldn't play that file.";
+      playButton.textContent = '▶';
+    });
     player.addEventListener('loadedmetadata', updateTimeDisplay);
     player.addEventListener('loadedmetadata', enableSeekBar);
     player.addEventListener('timeupdate', updateTimeDisplay);
