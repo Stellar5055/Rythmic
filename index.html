@@ -127,6 +127,7 @@
     <header>
       <h1>Rythmic</h1>
       <button type="button" id="add-button">Add songs</button>
+      <input type="file" id="file-input" accept="audio/*" multiple hidden>
     </header>
     <main>
       <div class="now-playing" id="now-playing">No song selected</div>
@@ -144,13 +145,8 @@
     </main>
   </div>
 <script>
-    const songs = [
-      { title: 'Test1', src: 'test.mp3' },
-      { title: 'Test2', src: 'test2.mp3' },
-      { title: 'Test3', src: 'test3.mp3' },
-      { title: 'Sectest', src: 'secTest.mp3' }
-    ];
-
+    const songs = []
+    
     const player = document.getElementById('player');
     const playButton = document.getElementById('play-button');
     const prevButton = document.getElementById('prev-button');
@@ -161,6 +157,8 @@
     const seekBar = document.getElementById('seek-bar');
     const volumeBar = document.getElementById('volume-bar');
     const muteButton = document.getElementById('mute-button');
+    const addButton = document.getElementById('add-button');
+    const fileInput = document.getElementById('file-input');
 
     const RESTART_THRESHOLD_SECONDS = 3;
     const SKIP_SECONDS = 5;
@@ -174,11 +172,40 @@
       songs.forEach((song, index) => {
         const row = document.createElement('li');
         row.textContent = song.title;
+        row.classList.toggle('current', index === currentIndex);
         row.addEventListener('click', () => {
           loadSong(index);
         });
         playlist.appendChild(row);
       });
+    }
+
+    function titleFromFilename(filename) {
+      const withoutExtension = filename.replace(/\.[^.]+$/, '');
+      return withoutExtension.replace(/[_-]+/g, ' ').trim();
+    }
+
+    function isAlreadyAdded(file) {
+      return songs.some((song) => song.name === file.name && song.size === file.size);
+    }
+
+    function addFiles(fileList) {
+      const files = [...fileList];
+
+      files.forEach((file) => {
+        if (isAlreadyAdded(file)) {
+          return;
+        }
+
+        songs.push({
+          title: titleFromFilename(file.name),
+          src: URL.createObjectURL(file),
+          name: file.name,
+          size: file.size
+        });
+      });
+
+      renderPlaylist();
     }
 
     function loadSong(index) {
@@ -239,6 +266,9 @@
     }
 
     function goToNext() {
+      if (songs.length === 0) {
+        return;
+      }
       if (currentIndex === null) {
         loadSong(0);
         return;
@@ -247,6 +277,9 @@
     }
 
     function goToPrevious() {
+      if (songs.length === 0) {
+        return;
+      }
       if (currentIndex === null) {
         loadSong(songs.length - 1);
         return;
@@ -259,6 +292,18 @@
     }
 
     renderPlaylist();
+
+    addButton.addEventListener('click', () => {
+      fileInput.click();
+    });
+
+    fileInput.addEventListener('change', () => {
+      if (fileInput.files.length === 0) {
+        return;
+      }
+      addFiles(fileInput.files);
+      fileInput.value = '';
+    });
 
     playButton.addEventListener('click', () => {
       if (player.paused) {
