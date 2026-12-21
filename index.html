@@ -58,16 +58,76 @@
     }
 
     .transport {
-      margin: 20px;
       font-size: 18px;
       width: 48px;
       height: 48px;
     }
 
+    .transport:disabled {
+      opacity: 0.4;
+    }
+
+    .transport-row {
+      display: flex;
+      justify-content: center;
+      gap: 12px;
+      margin: 12px 20px 0;
+      flex: 0 0 auto;
+    }
+
+    button:focus-visible,
+    input:focus-visible {
+      outline: 2px solid #5ab0ff;
+      outline-offset: 2px;
+    }
+
+    .poster {
+      flex: 0 0 auto;
+      align-self: center;
+      width: min(300px, 70vw, 35vh);
+      aspect-ratio: 1;
+      margin-top: 16px;
+      padding: 0;
+      border: 1px solid #3a3a3c;
+      border-radius: 16px;
+      background: #2c2c2e;
+      color: #f2f2f2;
+      overflow: hidden;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .poster:disabled {
+      cursor: default;
+      opacity: 0.55;
+    }
+
+    .poster img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .poster img[hidden] {
+      display: none;
+    }
+
+    .poster-fallback {
+      font-size: 80px;
+      line-height: 1;
+    }
+
     .now-playing {
-      margin: 0 20px;
+      margin: 12px 20px 0;
       font-size: 15px;
       color: #a1a1a3;
+      flex: 0 0 auto;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
     }
 
     .error-message {
@@ -75,19 +135,22 @@
       font-size: 13px;
       color: #ff6b6b;
       min-height: 1em;
+      flex: 0 0 auto;
     }
 
     .time {
-      margin: 0 20px;
+      margin: 8px 20px 0;
       font-size: 13px;
       color: #a1a1a3;
       font-variant-numeric: tabular-nums;
+      flex: 0 0 auto;
     }
 
     .seek-bar {
       display: block;
       width: calc(100% - 40px);
       margin: 8px 20px 0;
+      flex: 0 0 auto;
     }
 
     .volume-row {
@@ -95,10 +158,10 @@
       align-items: center;
       gap: 12px;
       margin: 12px 20px 0;
+      flex: 0 0 auto;
     }
 
     .volume-row .transport {
-      margin: 0;
       flex: 0 0 auto;
     }
 
@@ -110,6 +173,30 @@
       list-style: none;
       margin: 0;
       padding: 0 20px;
+      flex: 1 1 auto;
+      min-height: 0;
+      overflow-y: auto;
+    }
+
+    .art-thumb {
+      width: 44px;
+      height: 44px;
+      border-radius: 8px;
+      flex: 0 0 auto;
+      object-fit: cover;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+      color: #f2f2f2;
+    }
+
+    .song-title {
+      flex: 1 1 auto;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
     }
 
     .playlist li {
@@ -130,7 +217,8 @@
       border: none;
       cursor: pointer;
       line-height: 1;
-      padding: 4px 8px;
+      padding: 10px 12px;
+      flex: 0 0 auto;
     }
 
     .playlist li.current {
@@ -139,7 +227,9 @@
 
     main {
       flex: 1 1 auto;
-      overflow: hidden;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
     }
 
   </style>
@@ -150,13 +240,20 @@
       <h1>Rythmic</h1>
       <button type="button" id="add-button">Add songs</button>
       <input type="file" id="file-input" accept="audio/*" multiple hidden>
+      <input type="file" id="poster-input" accept="image/*" hidden>
     </header>
     <main>
+      <button type="button" id="poster-button" class="poster" aria-label="Set poster" disabled>
+        <img id="poster-img" alt="" hidden>
+        <span id="poster-fallback" class="poster-fallback" aria-hidden="true">♪</span>
+      </button>
       <div class="now-playing" id="now-playing">No song selected</div>
       <div class="error-message" id="error-message"></div>
-      <button type="button" id="prev-button" class="transport">⏮</button>
-      <button type="button" id="play-button" class="transport">▶</button>
-      <button type="button" id="next-button" class="transport">⏭</button>
+      <div class="transport-row">
+        <button type="button" id="prev-button" class="transport">⏮</button>
+        <button type="button" id="play-button" class="transport">▶</button>
+        <button type="button" id="next-button" class="transport">⏭</button>
+      </div>
       <div class="time" id="time-display">0:00 / 0:00</div>
       <input type="range" id="seek-bar" class="seek-bar" min="0" max="0" value="0" step="1" disabled>
       <div class="volume-row">
@@ -183,9 +280,14 @@
     const addButton = document.getElementById('add-button');
     const fileInput = document.getElementById('file-input');
     const errorMessage = document.getElementById('error-message');
+    const posterButton = document.getElementById('poster-button');
+    const posterImg = document.getElementById('poster-img');
+    const posterFallback = document.getElementById('poster-fallback');
+    const posterInput = document.getElementById('poster-input');
 
     const RESTART_THRESHOLD_SECONDS = 3;
     const SKIP_SECONDS = 5;
+    const FALLBACK_COLORS = ['#3b4a5a', '#5a4a3b', '#3b5a4a', '#5a3b4a', '#4a4a3b', '#3b3b5a'];
 
     let currentIndex = null;
     let isScrubbing = false;
@@ -197,7 +299,10 @@
         const row = document.createElement('li');
         row.classList.toggle('current', index === currentIndex);
 
+        row.appendChild(createArtThumbnail(song));
+
         const titleSpan = document.createElement('span');
+        titleSpan.className = 'song-title';
         titleSpan.textContent = song.title;
         row.appendChild(titleSpan);
 
@@ -241,12 +346,67 @@
       }
 
       URL.revokeObjectURL(song.src);
+      if (song.art) {
+        URL.revokeObjectURL(song.art);
+      }
       renderPlaylist();
     }
 
     function titleFromFilename(filename) {
       const withoutExtension = filename.replace(/\.[^.]+$/, '');
       return withoutExtension.replace(/[_-]+/g, ' ').trim();
+    }
+
+    function fallbackLetter(title) {
+      const letter = title.trim().charAt(0);
+      return letter ? letter.toUpperCase() : '♪';
+    }
+
+    function fallbackColor(title) {
+      let hash = 0;
+
+      for (const character of title) {
+        hash += character.codePointAt(0);
+      }
+
+      return FALLBACK_COLORS[hash % FALLBACK_COLORS.length];
+    }
+
+    function createArtThumbnail(song) {
+      if (song.art) {
+        const thumbnail = document.createElement('img');
+        thumbnail.className = 'art-thumb';
+        thumbnail.src = song.art;
+        thumbnail.alt = '';
+        return thumbnail;
+      }
+
+      const thumbnail = document.createElement('span');
+      thumbnail.className = 'art-thumb';
+      thumbnail.textContent = fallbackLetter(song.title);
+      thumbnail.style.backgroundColor = fallbackColor(song.title);
+      return thumbnail;
+    }
+
+    function updatePoster() {
+      const song = songs[currentIndex];
+
+      posterButton.disabled = currentIndex === null;
+
+      if (song && song.art) {
+        posterImg.src = song.art;
+        posterImg.hidden = false;
+        posterFallback.hidden = true;
+        posterButton.style.backgroundColor = '';
+      } else {
+        posterImg.hidden = true;
+        posterImg.removeAttribute('src');
+        posterFallback.hidden = false;
+        posterFallback.textContent = song ? fallbackLetter(song.title) : '♪';
+        posterButton.style.backgroundColor = song ? fallbackColor(song.title) : '#2c2c2e';
+      }
+
+      posterButton.setAttribute('aria-label', song ? `Set poster for ${song.title}` : 'Set poster');
     }
 
     function setTransportDisabled(disabled) {
@@ -268,6 +428,7 @@
       seekBar.disabled = true;
       playButton.textContent = '▶';
       setTransportDisabled(true);
+      updatePoster();
     }
 
     function isAlreadyAdded(file) {
@@ -286,7 +447,8 @@
           title: titleFromFilename(file.name),
           src: URL.createObjectURL(file),
           name: file.name,
-          size: file.size
+          size: file.size,
+          art: null
         });
       });
 
@@ -308,6 +470,8 @@
       [...playlist.children].forEach((row, rowIndex) => {
         row.classList.toggle('current', rowIndex === index);
       });
+
+      updatePoster();
     }
 
     function loadSong(index) {
@@ -390,9 +554,33 @@
 
     renderPlaylist();
     setTransportDisabled(songs.length === 0);
+    updatePoster();
 
     addButton.addEventListener('click', () => {
       fileInput.click();
+    });
+
+    posterButton.addEventListener('click', () => {
+      posterInput.click();
+    });
+
+    posterInput.addEventListener('change', () => {
+      const file = posterInput.files[0];
+      posterInput.value = '';
+
+      if (!file || currentIndex === null) {
+        return;
+      }
+
+      const song = songs[currentIndex];
+
+      if (song.art) {
+        URL.revokeObjectURL(song.art);
+      }
+
+      song.art = URL.createObjectURL(file);
+      updatePoster();
+      renderPlaylist();
     });
 
     fileInput.addEventListener('change', () => {

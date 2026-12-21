@@ -89,13 +89,29 @@ Learn: edge cases are where players break, and how to reset a player to a truly 
 
 Done when: removing the first, middle, last, playing, or only song all behave sensibly, and a corrupt file produces a message instead of a crash or a hang.
 
-## Stage 10 — Real styling and layout
+## Stage 10A — Layout with poster, custom posters, and fallback tiles
 
-Now that everything works, make it look deliberate: a now-playing area, the transport controls, and a song list that takes the remaining space and scrolls internally while the page itself never scrolls. Highlight the current song, show clear disabled states, keep everything comfortably tappable, truncate long titles instead of breaking the layout, and include one narrow-screen arrangement so controls are not crushed on a phone. Motion, if any, is subtle and respects people who ask their device for reduced motion.
+Now that everything works, make it look deliberate — and give each song a poster. The layout becomes: header, a large square poster near the top, the now-playing title and error line, the transport controls, and a song list that takes the remaining space and scrolls internally while the page itself never scrolls. Each playlist row shows a small thumbnail of the same artwork beside its title.
 
-Learn: arranging a page into fixed areas plus one flexible scrolling area, and designing for narrow widths from the start rather than as a repair job.
+Where a poster comes from, in priority order: a custom image the user picks for that song; otherwise a solid fallback tile showing the title's first letter in a stable, muted colour derived from the title. No gradients, no stock photos, nothing decorative pretending to be artwork.
 
-Done when: both a phone-width window and a maximised window look intentional, and only the song list ever scrolls.
+Picking a custom poster: once a song is selected, clicking the poster opens an image picker and assigns that image to the current song only. Songs gain an art field holding an image address or nothing; it is created with an object URL when picked, displayed in both the poster area and the row thumbnail, revoked when replaced or when its song is removed, and refreshed whenever the current song changes. Removing songs must never leave a stale image on the next song, and removing the last song clears the poster.
+
+Also in this stage: highlight the current song, show clear disabled states, keep everything comfortably tappable, truncate long titles instead of breaking the layout, and include one narrow-screen arrangement so controls are not crushed on a phone.
+
+Learn: arranging a page into fixed areas plus one flexible scrolling area, designing for narrow widths from the start rather than as a repair job, and treating artwork as per-song data with the same create-display-revoke lifecycle as the audio itself.
+
+Done when: a song with a custom poster shows it large and as a row thumbnail, switching songs swaps both, a song without one shows its fallback tile in both places, removal never bleeds one song's image onto another, and both a phone-width window and a maximised window look intentional with only the song list ever scrolling.
+
+## Stage 10B — Embedded MP3 cover art (optional enhancement)
+
+Most real MP3 files carry their own cover inside an ID3v2 picture frame. When a file is added, read only the first small slice of it, locate that frame, and store the picture as the song's default artwork — which the custom poster picker from Stage 10A can still override. Files without embedded art (including the local test files, which have none) simply fall back to the custom-or-tile behaviour. FLAC picture blocks and MP4 cover atoms are out of scope; those files use the fallback.
+
+This stage needs a test MP3 that actually contains embedded art before it can be verified; without one, the extraction code cannot be proven either way.
+
+Learn: reading just enough of a binary file to find structured data inside it, and accepting a parser that handles one well-defined case honestly instead of pretending to handle all of them.
+
+Done when: adding an MP3 with embedded cover shows that cover automatically in the poster area and row thumbnail with no picking involved, a file without one behaves exactly as in Stage 10A, and assigning a custom poster afterwards still overrides the embedded one cleanly.
 
 ## Stage 11 — Drag and drop (optional)
 
@@ -121,4 +137,4 @@ Done when: the player works inside ParcelOS with zero code changes. If anything 
 
 ## Skippable stages
 
-Stage 11 (drag and drop) is a nicety, not a foundation. Stage 13 (the ParcelOS check) can wait until everything else is submitted. Every other stage is load-bearing: each one is the ground the next stage's test stands on.
+Stage 10B (embedded covers) is an enhancement on top of Stage 10A's custom posters and fallbacks, and can be deferred. Stage 11 (drag and drop) is a nicety, not a foundation. Stage 13 (the ParcelOS check) can wait until everything else is submitted. Every other stage is load-bearing: each one is the ground the next stage's test stands on.
