@@ -28,6 +28,12 @@
       height: 100%;
       display: flex;
       flex-direction: column;
+      outline: 2px solid transparent;
+      outline-offset: -2px;
+    }
+
+    .app.drag-over {
+      outline-color: #5ab0ff;
     }
 
     header {
@@ -280,6 +286,9 @@
     const addButton = document.getElementById('add-button');
     const fileInput = document.getElementById('file-input');
     const errorMessage = document.getElementById('error-message');
+    const appElement = document.querySelector('.app');
+
+    let dragCounter = 0;
     const posterButton = document.getElementById('poster-button');
     const posterImg = document.getElementById('poster-img');
     const posterFallback = document.getElementById('poster-fallback');
@@ -549,7 +558,7 @@
     }
 
     function addFiles(fileList) {
-      const files = [...fileList];
+      const files = [...fileList].filter((file) => file.type.startsWith('audio/'));
 
       files.forEach((file) => {
         if (isAlreadyAdded(file)) {
@@ -686,6 +695,54 @@
         loadSong((currentIndex - 1 + songs.length) % songs.length);
       }
     }
+
+    function dragCarriesFiles(event) {
+      return event.dataTransfer && [...event.dataTransfer.types].includes('Files');
+    }
+
+    appElement.addEventListener('dragenter', (event) => {
+      if (!dragCarriesFiles(event)) {
+        return;
+      }
+      event.preventDefault();
+      dragCounter += 1;
+      appElement.classList.add('drag-over');
+    });
+
+    appElement.addEventListener('dragover', (event) => {
+      if (!dragCarriesFiles(event)) {
+        return;
+      }
+      event.preventDefault();
+    });
+
+    appElement.addEventListener('dragleave', (event) => {
+      if (!dragCarriesFiles(event)) {
+        return;
+      }
+      dragCounter = Math.max(0, dragCounter - 1);
+      if (dragCounter === 0) {
+        appElement.classList.remove('drag-over');
+      }
+    });
+
+    appElement.addEventListener('drop', (event) => {
+      if (!dragCarriesFiles(event)) {
+        return;
+      }
+      event.preventDefault();
+      dragCounter = 0;
+      appElement.classList.remove('drag-over');
+      addFiles(event.dataTransfer.files);
+    });
+
+    document.addEventListener('dragover', (event) => {
+      event.preventDefault();
+    });
+
+    document.addEventListener('drop', (event) => {
+      event.preventDefault();
+    });
 
     renderPlaylist();
     setTransportDisabled(songs.length === 0);
