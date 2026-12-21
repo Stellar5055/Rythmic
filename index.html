@@ -227,6 +227,36 @@
       flex: 0 0 auto;
     }
 
+    .drag-handle {
+      opacity: 0;
+      flex: 0 0 auto;
+      color: #a1a1a3;
+      cursor: grab;
+      user-select: none;
+      padding: 10px 4px;
+    }
+
+    .playlist li:hover .drag-handle,
+    .playlist li:focus-within .drag-handle {
+      opacity: 1;
+    }
+
+    .drag-handle:active {
+      cursor: grabbing;
+    }
+
+    .playlist li.dragging {
+      opacity: 0.4;
+    }
+
+    .playlist li.drag-before {
+      box-shadow: inset 0 2px 0 #5ab0ff;
+    }
+
+    .playlist li.drag-after {
+      box-shadow: inset 0 -2px 0 #5ab0ff;
+    }
+
     .playlist li.current {
       color: #5ab0ff;
     }
@@ -300,6 +330,8 @@
 
     let currentIndex = null;
     let isScrubbing = false;
+    let draggedSong = null;
+    let dropIndex = null;
 
     function renderPlaylist() {
       playlist.innerHTML = '';
@@ -307,6 +339,24 @@
       songs.forEach((song, index) => {
         const row = document.createElement('li');
         row.classList.toggle('current', index === currentIndex);
+
+        const dragHandle = document.createElement('span');
+        dragHandle.className = 'drag-handle';
+        dragHandle.textContent = '☰';
+        dragHandle.draggable = true;
+        dragHandle.setAttribute('aria-hidden', 'true');
+        dragHandle.addEventListener('dragstart', (event) => {
+          draggedSong = song;
+          row.classList.add('dragging');
+          event.dataTransfer.effectAllowed = 'move';
+          event.dataTransfer.setData('text/plain', '');
+        });
+        dragHandle.addEventListener('dragend', () => {
+          draggedSong = null;
+          dropIndex = null;
+          clearDragStyles();
+        });
+        row.appendChild(dragHandle);
 
         row.appendChild(createArtThumbnail(song));
 
@@ -328,6 +378,35 @@
 
         row.addEventListener('click', () => {
           loadSong(index);
+        });
+
+        row.addEventListener('dragover', (event) => {
+          if (!draggedSong) {
+            return;
+          }
+
+          event.preventDefault();
+
+          const rect = row.getBoundingClientRect();
+          const after = event.clientY > rect.top + rect.height / 2;
+          dropIndex = index + (after ? 1 : 0);
+
+          clearDragStyles();
+          row.classList.add(after ? 'drag-after' : 'drag-before');
+        });
+
+        row.addEventListener('drop', (event) => {
+          if (!draggedSong) {
+            return;
+          }
+
+          event.preventDefault();
+          event.stopPropagation();
+
+          moveSong(draggedSong, dropIndex);
+          draggedSong = null;
+          dropIndex = null;
+          clearDragStyles();
         });
 
         playlist.appendChild(row);
@@ -358,6 +437,40 @@
       if (song.art) {
         URL.revokeObjectURL(song.art);
       }
+      renderPlaylist();
+    }
+
+    function clearDragStyles() {
+      playlist.querySelectorAll('li').forEach((row) => {
+        row.classList.remove('dragging', 'drag-before', 'drag-after');
+      });
+    }
+
+    function moveSong(songToMove, insertIndex) {
+      const fromIndex = songs.indexOf(songToMove);
+
+      if (fromIndex === -1 || insertIndex === null) {
+        return;
+      }
+
+      if (insertIndex === fromIndex || insertIndex === fromIndex + 1) {
+        return;
+      }
+
+      const currentSong = currentIndex === null ? null : songs[currentIndex];
+
+      songs.splice(fromIndex, 1);
+
+      if (insertIndex > fromIndex) {
+        insertIndex -= 1;
+      }
+
+      songs.splice(insertIndex, 0, songToMove);
+
+      if (currentSong) {
+        currentIndex = songs.indexOf(currentSong);
+      }
+
       renderPlaylist();
     }
 
@@ -841,7 +954,15 @@
         return;
       }
 
-      if (event.key === 'ArrowUp') {
+      if (
+        event.key.toLowerCase() === 'm' &&
+        !event.ctrlKey &&
+        !event.metaKey &&
+        !event.altKey
+      ) {
+        player.muted = !player.muted;
+        updateVolumeIcon();
+      } else if (event.key === 'ArrowUp') {
         event.preventDefault();
         changeVolume(VOLUME_STEP_PERCENT);
       } else if (event.key === 'ArrowDown') {
