@@ -435,6 +435,119 @@
       return songs.some((song) => song.name === file.name && song.size === file.size);
     }
 
+    function artFromApicFrame(frame) {
+      const encoding = frame[0];
+
+      const mimeEnd = frame.indexOf(0, 1);
+      if (mimeEnd === -1) {
+        return null;
+      }
+
+      let mime = '';
+      for (let i = 1; i < mimeEnd; i++) {
+        mime += String.fromCharCode(frame[i]);
+      }
+
+      if (mime === '' || mime === '-->') {
+        return null;
+      }
+
+      const descriptionStart = mimeEnd + 2;
+      let imageStart = -1;
+
+      if (encoding === 1 || encoding === 2) {
+        for (let i = descriptionStart; i + 1 < frame.length; i++) {
+          if (frame[i] === 0 && frame[i + 1] === 0) {
+            imageStart = i + 2;
+            break;
+          }
+        }
+      } else {
+        const descriptionEnd = frame.indexOf(0, descriptionStart);
+        if (descriptionEnd !== -1) {
+          imageStart = descriptionEnd + 1;
+        }
+      }
+
+      if (imageStart === -1 || imageStart >= frame.length) {
+        return null;
+      }
+
+      return new Blob([frame.subarray(imageStart)], { type: mime });
+    }
+
+    async function readEmbeddedArt(file) {
+      try {
+        const header = new Uint8Array(await file.slice(0, 10).arrayBuffer());
+
+        if (header.length < 10 || String.fromCharCode(...header.slice(0, 3)) !== 'ID3') {
+          return null;
+        }
+
+        const majorVersion = header[3];
+        if (majorVersion !== 3 && majorVersion !== 4) {
+          return null;
+        }
+
+        if (header[5] & 0x40) {
+          return null;
+        }
+
+        const tagSize =
+          ((header[6] & 0x7f) << 21) |
+          ((header[7] & 0x7f) << 14) |
+          ((header[8] & 0x7f) << 7) |
+          (header[9] & 0x7f);
+
+        if (tagSize === 0 || tagSize > 16 * 1024 * 1024) {
+          return null;
+        }
+
+        const tag = new Uint8Array(await file.slice(0, 10 + tagSize).arrayBuffer());
+        let offset = 10;
+
+        while (offset + 10 <= tag.length) {
+          if (tag[offset] === 0) {
+            break;
+          }
+
+          const frameId = String.fromCharCode(...tag.slice(offset, offset + 4));
+          let frameSize;
+
+          if (majorVersion === 4) {
+            frameSize =
+              ((tag[offset + 4] & 0x7f) << 21) |
+              ((tag[offset + 5] & 0x7f) << 14) |
+              ((tag[offset + 6] & 0x7f) << 7) |
+              (tag[offset + 7] & 0x7f);
+          } else {
+            frameSize =
+              ((tag[offset + 4] << 24) |
+                (tag[offset + 5] << 16) |
+                (tag[offset + 6] << 8) |
+                tag[offset + 7]) >>>
+              0;
+          }
+
+          const frameEnd = offset + 10 + frameSize;
+
+          if (frameSize === 0 || frameEnd > tag.length) {
+            break;
+          }
+
+          if (frameId === 'APIC') {
+            return artFromApicFrame(tag.subarray(offset + 10, frameEnd));
+          }
+
+          offset = frameEnd;
+        }
+
+        return null;
+      } catch {
+        return null;
+      }
+    }
+
     function addFiles(fileList) {
       const files = [...fileList];
 
@@ -443,12 +556,34 @@
           return;
         }
 
-        songs.push({
+        const song = {
           title: titleFromFilename(file.name),
           src: URL.createObjectURL(file),
           name: file.name,
           size: file.size,
           art: null
+        };
+
+        songs.push(song);
+
+        readEmbeddedArt(file).then((artBlob) => {
+          if (!artBlob) {
+            return;
+          }
+
+          const artUrl = URL.createObjectURL(artBlob);
+
+          if (!songs.includes(song) || song.art) {
+            URL.revokeObjectURL(artUrl);
+            return;
+          }
+
+          song.art = artUrl;
+          renderPlaylist();
+
+          if (currentIndex === songs.indexOf(song)) {
+            updatePoster();
+          }
         });
       });
 
