@@ -301,7 +301,13 @@
     </main>
   </div>
 <script>
-    const songs = []
+    const songs = [
+      { title: 'Chill Wave', src: 'songs/Chill Wave.mp3', name: 'Chill Wave.mp3', size: 7684325, art: 'songs/Kevin MacLeod.jpg' },
+      { title: 'Cloud Dancer', src: 'songs/Cloud Dancer.mp3', name: 'Cloud Dancer.mp3', size: 7040022, art: 'songs/Kevin MacLeod.jpg' },
+      { title: 'Galactic Rap', src: 'songs/Galactic Rap.mp3', name: 'Galactic Rap.mp3', size: 4549821, art: 'songs/Kevin MacLeod.jpg' },
+      { title: 'Sergio\'s Magic Dustbin', src: 'songs/Sergio\'s Magic Dustbin.mp3', name: 'Sergio\'s Magic Dustbin.mp3', size: 4850751, art: 'songs/Kevin MacLeod.jpg' },
+      { title: 'Space Jazz', src: 'songs/Space Jazz.mp3', name: 'Space Jazz.mp3', size: 7392261, art: 'songs/Kevin MacLeod.jpg' }
+    ]
 
     const player = document.getElementById('player');
     const playButton = document.getElementById('play-button');
@@ -670,6 +676,57 @@
       }
     }
 
+    function loadEmbeddedArt(song, source) {
+      readEmbeddedArt(source).then((artBlob) => {
+        if (!artBlob) {
+          return;
+        }
+
+        const artUrl = URL.createObjectURL(artBlob);
+
+        if (!songs.includes(song) || song.art) {
+          URL.revokeObjectURL(artUrl);
+          return;
+        }
+
+        song.art = artUrl;
+        renderPlaylist();
+
+        if (currentIndex === songs.indexOf(song)) {
+          updatePoster();
+        }
+      });
+    }
+
+    async function loadDefaultArt(song) {
+      try {
+        const headerResponse = await fetch(song.src, {
+          headers: { Range: 'bytes=0-9' }
+        });
+        const header = new Uint8Array(await headerResponse.blob().then((blob) => blob.arrayBuffer()));
+
+        if (header.length < 10 || String.fromCharCode(...header.slice(0, 3)) !== 'ID3') {
+          return;
+        }
+
+        const tagSize =
+          ((header[6] & 0x7f) << 21) |
+          ((header[7] & 0x7f) << 14) |
+          ((header[8] & 0x7f) << 7) |
+          (header[9] & 0x7f);
+
+        if (tagSize === 0 || tagSize > 16 * 1024 * 1024) {
+          return;
+        }
+
+        const tagResponse = await fetch(song.src, {
+          headers: { Range: `bytes=0-${10 + tagSize - 1}` }
+        });
+
+        loadEmbeddedArt(song, await tagResponse.blob());
+      } catch {}
+    }
+
     function addFiles(fileList) {
       const files = [...fileList].filter((file) => file.type.startsWith('audio/'));
 
@@ -687,30 +744,15 @@
         };
 
         songs.push(song);
-
-        readEmbeddedArt(file).then((artBlob) => {
-          if (!artBlob) {
-            return;
-          }
-
-          const artUrl = URL.createObjectURL(artBlob);
-
-          if (!songs.includes(song) || song.art) {
-            URL.revokeObjectURL(artUrl);
-            return;
-          }
-
-          song.art = artUrl;
-          renderPlaylist();
-
-          if (currentIndex === songs.indexOf(song)) {
-            updatePoster();
-          }
-        });
+        loadEmbeddedArt(song, file);
       });
 
       renderPlaylist();
       setTransportDisabled(songs.length === 0);
+
+      if (currentIndex === null && songs.length > 0) {
+        loadSong(0);
+      }
     }
 
     function prepareSong(index) {
@@ -860,6 +902,16 @@
     renderPlaylist();
     setTransportDisabled(songs.length === 0);
     updatePoster();
+
+    if (songs.length > 0) {
+      loadSongPaused(0);
+    }
+
+    songs.forEach((song) => {
+      if (!song.art) {
+        loadDefaultArt(song);
+      }
+    });
 
     addButton.addEventListener('click', () => {
       fileInput.click();

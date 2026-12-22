@@ -8,7 +8,7 @@
 
 ## What it is
 
-It is a minimal simple single page music player web app made for [ParcelOS](https://github.com/richardkiselev/PassTheParcel). Simple to use, just open the website and click on "Add Songs" to add your audio file, the app makes it into a sort of playlist, where you can choose a song to play, and use the basic controls like play, pause, next, prev, volume and seeking. This current version is also private - no song files that you add get uploaded anywhere.
+It is a minimal simple single page music player web app made for [ParcelOS](https://github.com/richardkiselev/PassTheParcel). Simple to use, just open the website and click on "Add Songs" to add your audio file, the app makes it into a sort of playlist, where you can choose a song to play, and use the basic controls like play, pause, next, prev, volume and seeking. This current version is also private - no song files that you add get uploaded anywhere. Dont have a song? Play some of teh default copyright free songs!
 
 ## Controls and Functions
 
@@ -28,4 +28,26 @@ Reorder - reorder items in the playlist by dragging them with the three line ico
 
 ## Notes
 
-This is the base version of a bigger project i have in mind, first ship. future ideas include an account system, create playlists, something more usable like spotify, and searching, downloading and streaming songs using yt-dlp, etc. This app i am making for ParcelOS, later finally, i might convert to an independent app using electron. Usually, for my projects, i maintain a journal and have exported agent sessions etc, but this first ship is small, so i decided to go more low effort, future ships will include them. The stages.md is a fully ai generated file, its not really used by me - its just used by my ai agent to understand the project and guide me better.
+This is the base version of a bigger project i have in mind, first ship. future ideas include an account system, create playlists, something more usable like spotify, and searching, downloading and streaming songs using yt-dlp, etc. This app i am making for ParcelOS, later finally, i might convert to an independent app using electron. Usually, for my projects, i maintain a journal and have exported agent sessions etc, but this first ship is small, so i decided to go more low effort, future ships will include them. The stages.md is a fully ai generated file, its not really used by me - its just used by my ai agent to understand the project and guide me better. All songs be Kevin MacLeod from https://incompetech.com
+
+## Default Song Attributions:
+
+"Space Jazz" Kevin MacLeod (incompetech.com)
+Licensed under Creative Commons: By Attribution 4.0 License
+http://creativecommons.org/licenses/by/4.0/
+
+"Sergio's Magic Dustbin" Kevin MacLeod (incompetech.com)
+Licensed under Creative Commons: By Attribution 4.0 License
+http://creativecommons.org/licenses/by/4.0/
+
+"Galactic Rap" Kevin MacLeod (incompetech.com)
+Licensed under Creative Commons: By Attribution 4.0 License
+http://creativecommons.org/licenses/by/4.0/
+
+"Chill Wave" Kevin MacLeod (incompetech.com)
+Licensed under Creative Commons: By Attribution 4.0 License
+http://creativecommons.org/licenses/by/4.0/
+
+"Cloud Dancer" Kevin MacLeod (incompetech.com)
+Licensed under Creative Commons: By Attribution 4.0 License
+http://creativecommons.org/licenses/by/4.0/

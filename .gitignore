@@ -1,5 +1,6 @@
 # Local test audio — songs are never committed
 *.mp3
+!songs/*.mp3
 *.wav
 *.ogg
 *.m4a
