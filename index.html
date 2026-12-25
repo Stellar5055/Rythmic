@@ -74,6 +74,12 @@
       opacity: 0.4;
     }
 
+    .transport.active {
+      background: #5ab0ff;
+      color: #1c1c1e;
+      border-color: #5ab0ff;
+    }
+
     .transport-row {
       display: flex;
       justify-content: center;
@@ -290,6 +296,7 @@
         <button type="button" id="prev-button" class="transport">⏮</button>
         <button type="button" id="play-button" class="transport">▶</button>
         <button type="button" id="next-button" class="transport">⏭</button>
+        <button type="button" id="shuffle-button" class="transport" aria-pressed="false">🔀</button>
       </div>
       <div class="time" id="time-display">0:00 / 0:00</div>
       <input type="range" id="seek-bar" class="seek-bar" min="0" max="0" value="0" step="1" disabled>
@@ -324,6 +331,7 @@
     const fileInput = document.getElementById('file-input');
     const errorMessage = document.getElementById('error-message');
     const appElement = document.querySelector('.app');
+    const shuffleButton = document.getElementById('shuffle-button');
 
     let dragCounter = 0;
     const posterButton = document.getElementById('poster-button');
@@ -337,6 +345,7 @@
 
     let currentIndex = null;
     let isScrubbing = false;
+    let shuffleOn = false;
     let draggedSong = null;
     let dropIndex = null;
 
@@ -542,6 +551,7 @@
       prevButton.disabled = disabled;
       playButton.disabled = disabled;
       nextButton.disabled = disabled;
+      shuffleButton.disabled = disabled;
     }
 
     function resetToEmpty() {
@@ -826,15 +836,28 @@
       muteButton.setAttribute('aria-label', player.muted ? 'Unmute' : 'Mute');
     }
 
+    function randomIndex(excludeIndex) {
+      if (songs.length === 1) {
+        return 0;
+      }
+
+      let index;
+      do {
+        index = Math.floor(Math.random() * songs.length);
+      } while (index === excludeIndex);
+
+      return index;
+    }
+
     function goToNext() {
       if (songs.length === 0) {
         return;
       }
       if (currentIndex === null) {
-        loadSong(0);
+        loadSong(shuffleOn ? randomIndex(currentIndex) : 0);
         return;
       }
-      loadSong((currentIndex + 1) % songs.length);
+      loadSong(shuffleOn ? randomIndex(currentIndex) : (currentIndex + 1) % songs.length);
     }
 
     function goToPrevious() {
@@ -960,6 +983,13 @@
 
     nextButton.addEventListener('click', goToNext);
     prevButton.addEventListener('click', goToPrevious);
+
+    shuffleButton.addEventListener('click', () => {
+      shuffleOn = !shuffleOn;
+      shuffleButton.classList.toggle('active', shuffleOn);
+      shuffleButton.setAttribute('aria-pressed', String(shuffleOn));
+    });
+    
     player.addEventListener('ended', goToNext);
     player.addEventListener('error', () => {
       errorMessage.textContent = "Couldn't play that file.";

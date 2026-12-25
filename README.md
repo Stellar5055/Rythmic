@@ -30,7 +30,7 @@ Reorder - reorder items in the playlist by dragging them with the three line ico
 
 This is the base version of a bigger project i have in mind, first ship. future ideas include an account system, create playlists, something more usable like spotify, and searching, downloading and streaming songs using yt-dlp, etc. This app i am making for ParcelOS, later finally, i might convert to an independent app using electron. Usually, for my projects, i maintain a journal and have exported agent sessions etc, but this first ship is small, so i decided to go more low effort, future ships will include them. The stages.md is a fully ai generated file, its not really used by me - its just used by my ai agent to understand the project and guide me better. All songs be Kevin MacLeod from https://incompetech.com
 
-## Default Song Attributions:
+## Attributions:
 
 "Space Jazz" Kevin MacLeod (incompetech.com)
 Licensed under Creative Commons: By Attribution 4.0 License
@@ -51,3 +51,5 @@ http://creativecommons.org/licenses/by/4.0/
 "Cloud Dancer" Kevin MacLeod (incompetech.com)
 Licensed under Creative Commons: By Attribution 4.0 License
 http://creativecommons.org/licenses/by/4.0/
+
+Favicon by <a href="https://pixabay.com/users/ruhbastard-3293703/?utm_source=link-attribution&utm_medium=referral&utm_campaign=image&utm_content=1967480">ruhbastard</a> from <a href="https://pixabay.com//?utm_source=link-attribution&utm_medium=referral&utm_campaign=image&utm_content=1967480">Pixabay</a>
