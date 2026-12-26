@@ -189,6 +189,25 @@
       flex: 1 1 auto;
       min-height: 0;
       overflow-y: auto;
+      scrollbar-width: thin;
+      scrollbar-color: #4a4a4c transparent;
+    }
+
+    .playlist::-webkit-scrollbar {
+      width: 8px;
+    }
+
+    .playlist::-webkit-scrollbar-track {
+      background: transparent;
+    }
+
+    .playlist::-webkit-scrollbar-thumb {
+      background: #4a4a4c;
+      border-radius: 4px;
+    }
+
+    .playlist::-webkit-scrollbar-thumb:hover {
+      background: #5a5a5c;
     }
 
     .art-thumb {
