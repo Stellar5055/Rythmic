@@ -157,6 +157,8 @@
       color: #a1a1a3;
       font-variant-numeric: tabular-nums;
       flex: 0 0 auto;
+      cursor: pointer;
+      user-select: none;
     }
 
     .seek-bar {
@@ -365,6 +367,7 @@
     let currentIndex = null;
     let isScrubbing = false;
     let shuffleOn = false;
+    let showRemaining = false;
     let draggedSong = null;
     let dropIndex = null;
 
@@ -580,6 +583,7 @@
       player.load();
       nowPlaying.textContent = 'No song selected';
       errorMessage.textContent = '';
+      document.title = 'Rythmic';
       timeDisplay.textContent = '0:00 / 0:00';
       seekBar.value = 0;
       seekBar.max = 0;
@@ -795,6 +799,7 @@
       seekBar.disabled = true;
       nowPlaying.textContent = song.title;
       errorMessage.textContent = '';
+      document.title = `${song.title} — Rythmic`;
 
       [...playlist.children].forEach((row, rowIndex) => {
         row.classList.toggle('current', rowIndex === index);
@@ -835,9 +840,14 @@
     }
 
     function updateTimeDisplay() {
-      const elapsed = formatTime(player.currentTime);
-      const total = formatTime(player.duration);
-      timeDisplay.textContent = `${elapsed} / ${total}`;
+      if (showRemaining && Number.isFinite(player.duration)) {
+        const remaining = player.duration - player.currentTime;
+        timeDisplay.textContent = `-${formatTime(remaining)}`;
+      } else {
+        const elapsed = formatTime(player.currentTime);
+        const total = formatTime(player.duration);
+        timeDisplay.textContent = `${elapsed} / ${total}`;
+      }
 
       if (!isScrubbing) {
         seekBar.value = player.currentTime;
@@ -1020,9 +1030,20 @@
 
     seekBar.addEventListener('input', () => {
       isScrubbing = true;
-      const preview = formatTime(Number(seekBar.value));
-      const total = formatTime(player.duration);
-      timeDisplay.textContent = `${preview} / ${total}`;
+
+      if (showRemaining && Number.isFinite(player.duration)) {
+        const remaining = player.duration - Number(seekBar.value);
+        timeDisplay.textContent = `-${formatTime(remaining)}`;
+      } else {
+        const preview = formatTime(Number(seekBar.value));
+        const total = formatTime(player.duration);
+        timeDisplay.textContent = `${preview} / ${total}`;
+      }
+    });
+
+    timeDisplay.addEventListener('click', () => {
+      showRemaining = !showRemaining;
+      updateTimeDisplay();
     });
 
     seekBar.addEventListener('change', () => {
