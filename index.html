@@ -325,7 +325,8 @@
         <button type="button" id="mute-button" class="transport" aria-label="Mute">🔊</button>
         <input type="range" id="volume-bar" class="volume-bar" min="0" max="100" step="1" value="80">
       </div>
-      <audio id="player"></audio>
+      <audio id="player-a"></audio>
+      <audio id="player-b"></audio>
       <ul class="playlist" id="playlist"></ul>
     </main>
   </div>
@@ -338,7 +339,9 @@
       { title: 'Space Jazz', src: 'songs/Space Jazz.mp3', name: 'Space Jazz.mp3', size: 7392261, art: 'songs/Kevin MacLeod.jpg' }
     ]
 
-    const player = document.getElementById('player');
+    const playerA = document.getElementById('player-a');
+    const playerB = document.getElementById('player-b');
+    let player = playerA;
     const playButton = document.getElementById('play-button');
     const prevButton = document.getElementById('prev-button');
     const nextButton = document.getElementById('next-button');
@@ -363,6 +366,8 @@
     const RESTART_THRESHOLD_SECONDS = 3;
     const SKIP_SECONDS = 5;
     const FALLBACK_COLORS = ['#3b4a5a', '#5a4a3b', '#3b5a4a', '#5a3b4a', '#4a4a3b', '#3b3b5a'];
+    const CROSSFADE_SECONDS = 3;
+
 
     let currentIndex = null;
     let isScrubbing = false;
@@ -370,6 +375,8 @@
     let showRemaining = false;
     let draggedSong = null;
     let dropIndex = null;
+    let outgoingPlayer = null;
+    let crossfadeTimer = null;
 
     function renderPlaylist() {
       playlist.innerHTML = '';
@@ -809,12 +816,14 @@
     }
 
     function loadSong(index) {
+      cancelCrossfade();
       prepareSong(index);
       player.play().catch(() => {});
       playButton.textContent = player.paused ? '▶' : '❚❚';
     }
 
     function loadSongPaused(index) {
+      cancelCrossfade();
       prepareSong(index);
       player.pause();
       playButton.textContent = '▶';
@@ -878,21 +887,109 @@
       return index;
     }
 
+    function nextIndexFor(index) {
+      if (index === null) {
+        return shuffleOn ? randomIndex(index) : 0;
+      }
+      return shuffleOn ? randomIndex(index) : (index + 1) % songs.length;
+    }
+
+    function cancelCrossfade() {
+      if (!crossfadeTimer) {
+        return;
+      }
+
+      clearInterval(crossfadeTimer);
+      crossfadeTimer = null;
+
+      const masterVolume = Number(volumeBar.value) / 100;
+      player.volume = masterVolume;
+
+      if (outgoingPlayer) {
+        outgoingPlayer.pause();
+        outgoingPlayer.currentTime = 0;
+        outgoingPlayer.volume = masterVolume;
+        outgoingPlayer = null;
+      }
+    }
+
+    function runCrossfadeRamp(from, to) {
+      const startTime = performance.now();
+      const durationMs = CROSSFADE_SECONDS * 1000;
+
+      crossfadeTimer = setInterval(() => {
+        const masterVolume = Number(volumeBar.value) / 100;
+        const progress = Math.min(1, (performance.now() - startTime) / durationMs);
+        from.volume = masterVolume * (1 - progress);
+        to.volume = masterVolume * progress;
+
+        if (progress >= 1) {
+          clearInterval(crossfadeTimer);
+          crossfadeTimer = null;
+          from.pause();
+          from.currentTime = 0;
+          from.volume = masterVolume;
+          outgoingPlayer = null;
+        }
+      }, 50);
+    }
+
+    function startCrossfade() {
+      if (outgoingPlayer || songs.length === 0) {
+        return;
+      }
+
+      const nextIndex = nextIndexFor(currentIndex);
+      const incoming = player === playerA ? playerB : playerA;
+
+      outgoingPlayer = player;
+      incoming.muted = outgoingPlayer.muted;
+      player = incoming;
+
+      prepareSong(nextIndex);
+      player.volume = 0;
+      player.play().catch(() => {});
+      playButton.textContent = player.paused ? '▶' : '❚❚';
+
+      runCrossfadeRamp(outgoingPlayer, player);
+    }
+
+    function maybeStartCrossfade() {
+      if (outgoingPlayer || currentIndex === null || songs.length === 0 || player.paused) {
+        return;
+      }
+      if (!Number.isFinite(player.duration)) {
+        return;
+      }
+      if (player.duration - player.currentTime <= CROSSFADE_SECONDS) {
+        startCrossfade();
+      }
+    }
+
+    function onActivePlayer(eventName, handler) {
+      const guarded = (event) => {
+        if (event.target !== player) {
+          return;
+        }
+        handler(event);
+      };
+      playerA.addEventListener(eventName, guarded);
+      playerB.addEventListener(eventName, guarded);
+    }
+
     function goToNext() {
       if (songs.length === 0) {
         return;
       }
-      if (currentIndex === null) {
-        loadSong(shuffleOn ? randomIndex(currentIndex) : 0);
-        return;
-      }
-      loadSong(shuffleOn ? randomIndex(currentIndex) : (currentIndex + 1) % songs.length);
+      cancelCrossfade();
+      loadSong(nextIndexFor(currentIndex));
     }
 
     function goToPrevious() {
       if (songs.length === 0) {
         return;
       }
+      cancelCrossfade();
       if (currentIndex === null) {
         loadSong(songs.length - 1);
         return;
@@ -1004,8 +1101,14 @@
     playButton.addEventListener('click', () => {
       if (player.paused) {
         player.play().catch(() => {});
+        if (outgoingPlayer) {
+          outgoingPlayer.play().catch(() => {});
+        }
       } else {
         player.pause();
+        if (outgoingPlayer) {
+          outgoingPlayer.pause();
+        }
       }
       playButton.textContent = player.paused ? '▶' : '❚❚';
     });
@@ -1019,14 +1122,15 @@
       shuffleButton.setAttribute('aria-pressed', String(shuffleOn));
     });
     
-    player.addEventListener('ended', goToNext);
-    player.addEventListener('error', () => {
+    onActivePlayer('ended', goToNext);
+    onActivePlayer('error', () => {
       errorMessage.textContent = "Couldn't play that file.";
       playButton.textContent = '▶';
     });
-    player.addEventListener('loadedmetadata', updateTimeDisplay);
-    player.addEventListener('loadedmetadata', enableSeekBar);
-    player.addEventListener('timeupdate', updateTimeDisplay);
+    onActivePlayer('loadedmetadata', updateTimeDisplay);
+    onActivePlayer('loadedmetadata', enableSeekBar);
+    onActivePlayer('timeupdate', updateTimeDisplay);
+    onActivePlayer('timeupdate', maybeStartCrossfade);
 
     seekBar.addEventListener('input', () => {
       isScrubbing = true;
@@ -1058,6 +1162,9 @@
 
     muteButton.addEventListener('click', () => {
       player.muted = !player.muted;
+      if (outgoingPlayer) {
+        outgoingPlayer.muted = player.muted;
+      }
       updateVolumeIcon();
     });
 
@@ -1084,6 +1191,9 @@
         !event.altKey
       ) {
         player.muted = !player.muted;
+        if (outgoingPlayer) {
+          outgoingPlayer.muted = player.muted;
+        }
         updateVolumeIcon();
       } else if (event.key === 'ArrowUp') {
         event.preventDefault();
