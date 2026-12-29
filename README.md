@@ -26,6 +26,10 @@ Cover image - When adding a song, if it has an embedded album cover, that gets u
 
 Reorder - reorder items in the playlist by dragging them with the three line icon on the left of each item.
 
+Shuffle on/off - Click the button to toggle shuffle on/off.
+
+Crossfade - all songs have a crossfade which happens in the last 3 seconds.
+
 ## Notes
 
 This is the base version of a bigger project i have in mind, first ship. future ideas include an account system, create playlists, something more usable like spotify, and searching, downloading and streaming songs using yt-dlp, etc. This app i am making for ParcelOS, later finally, i might convert to an independent app using electron. Usually, for my projects, i maintain a journal and have exported agent sessions etc, but this first ship is small, so i decided to go more low effort, future ships will include them. The stages.md is a fully ai generated file, its not really used by me - its just used by my ai agent to understand the project and guide me better. All songs be Kevin MacLeod from https://incompetech.com
