@@ -14,7 +14,7 @@ It is a minimal simple single page music player web app made for [ParcelOS](http
 
 Add/Remove songs - click the button on top right, or drag and drop an audio file, click the x button next to a song on the playlist to remove it.   
 
-Play / Pause - click the play/pause button or click on the song in the playlist.
+Play / Pause - click the play/pause button or click on the song in the playlist or press spacebar.
 
 Next / Previous - click the buttons to skip to the next song or go back to the previous song.
 
@@ -29,6 +29,14 @@ Reorder - reorder items in the playlist by dragging them with the three line ico
 Shuffle on/off - Click the button to toggle shuffle on/off.
 
 Crossfade - all songs have a crossfade which happens in the last 3 seconds.
+
+Clear Playlist - Press this button to delete all the items currently in the playlist.
+
+Light/Dark theme toggle - Toggle the App's theme to either dark or light
+
+Speed changes - click a button to switch the playback speed
+
+Rename Playlist Item - double click an item in the playlist to rename it
 
 ## Notes
 

@@ -266,6 +266,17 @@
       white-space: nowrap;
     }
 
+    .song-title-input {
+      flex: 1 1 auto;
+      min-width: 0;
+      font: inherit;
+      color: var(--text);
+      background: var(--surface);
+      border: 1px solid var(--accent);
+      border-radius: 4px;
+      padding: 2px 6px;
+    }
+
     .playlist li {
       padding: 10px 0;
       border-bottom: 1px solid var(--row-border);
@@ -355,6 +366,7 @@
         <button type="button" id="play-button" class="transport">▶</button>
         <button type="button" id="next-button" class="transport">⏭</button>
         <button type="button" id="shuffle-button" class="transport" aria-pressed="false">🔀</button>
+        <button type="button" id="speed-button" class="transport">1×</button>
       </div>
       <div class="time" id="time-display">0:00 / 0:00</div>
       <input type="range" id="seek-bar" class="seek-bar" min="0" max="0" value="0" step="1" disabled>
@@ -395,6 +407,9 @@
     const shuffleButton = document.getElementById('shuffle-button');
     const clearButton = document.getElementById('clear-button');
     const themeButton = document.getElementById('theme-button');
+    const speedButton = document.getElementById('speed-button');
+
+    let playbackRateIndex = 0;
 
     let dragCounter = 0;
     const posterButton = document.getElementById('poster-button');
@@ -406,6 +421,7 @@
     const SKIP_SECONDS = 5;
     const FALLBACK_COLORS = ['#3b4a5a', '#5a4a3b', '#3b5a4a', '#5a3b4a', '#4a4a3b', '#3b3b5a'];
     const CROSSFADE_SECONDS = 3;
+    const PLAYBACK_RATES = [1, 1.25, 1.5, 2, 0.75];
 
 
     let currentIndex = null;
@@ -416,6 +432,45 @@
     let dropIndex = null;
     let outgoingPlayer = null;
     let crossfadeTimer = null;
+
+    function startRenaming(song, titleSpan) {
+      const input = document.createElement('input');
+      input.type = 'text';
+      input.className = 'song-title-input';
+      input.value = song.title;
+
+      titleSpan.replaceWith(input);
+      input.focus();
+      input.select();
+
+      function commit() {
+        const newTitle = input.value.trim();
+        song.title = newTitle || song.title;
+        renderPlaylist();
+
+        if (song === songs[currentIndex]) {
+          nowPlaying.textContent = song.title;
+          document.title = `${song.title} — Rythmic`;
+          updatePoster();
+        }
+      }
+
+      input.addEventListener('blur', commit);
+
+      input.addEventListener('keydown', (event) => {
+        if (event.key === 'Enter') {
+          input.blur();
+        } else if (event.key === 'Escape') {
+          input.removeEventListener('blur', commit);
+          renderPlaylist();
+        }
+        event.stopPropagation();
+      });
+
+      input.addEventListener('click', (event) => {
+        event.stopPropagation();
+      });
+    }
 
     function renderPlaylist() {
       playlist.innerHTML = '';
@@ -447,6 +502,19 @@
         const titleSpan = document.createElement('span');
         titleSpan.className = 'song-title';
         titleSpan.textContent = song.title;
+        let titleClickTimer = null;
+
+        titleSpan.addEventListener('click', (event) => {
+          event.stopPropagation();
+          clearTimeout(titleClickTimer);
+          titleClickTimer = setTimeout(() => loadSong(index), 250);
+        });
+
+        titleSpan.addEventListener('dblclick', (event) => {
+          event.stopPropagation();
+          clearTimeout(titleClickTimer);
+          startRenaming(song, titleSpan);
+        });
         row.appendChild(titleSpan);
 
         const removeButton = document.createElement('button');
@@ -635,6 +703,7 @@
       playButton.disabled = disabled;
       nextButton.disabled = disabled;
       shuffleButton.disabled = disabled;
+      speedButton.disabled = disabled;
       clearButton.disabled = disabled;
     }
 
@@ -999,6 +1068,7 @@
 
       outgoingPlayer = player;
       incoming.muted = outgoingPlayer.muted;
+      incoming.playbackRate = outgoingPlayer.playbackRate;
       player = incoming;
 
       prepareSong(nextIndex);
@@ -1187,6 +1257,18 @@
       shuffleButton.classList.toggle('active', shuffleOn);
       shuffleButton.setAttribute('aria-pressed', String(shuffleOn));
     });
+
+    speedButton.addEventListener('click', () => {
+      playbackRateIndex = (playbackRateIndex + 1) % PLAYBACK_RATES.length;
+      const rate = PLAYBACK_RATES[playbackRateIndex];
+
+      player.playbackRate = rate;
+      if (outgoingPlayer) {
+        outgoingPlayer.playbackRate = rate;
+      }
+
+      speedButton.textContent = `${rate}×`;
+    });
     
     onActivePlayer('ended', goToNext);
     onActivePlayer('error', () => {
@@ -1283,6 +1365,7 @@
     });
 
     player.volume = Number(volumeBar.value) / 100;
+    player.playbackRate = PLAYBACK_RATES[playbackRateIndex];
     updateVolumeIcon();
 
   </script>
